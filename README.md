@@ -38,7 +38,7 @@ It exposes a FastAPI backend integrated with PostgreSQL (or a mock fallback) to 
 
 4. **Install all locked dependencies:**
    ```cmd
-   pip install -r requirements.txt
+   pip install -r requirements.lock.txt
    ```
    *(Note: The environment handles CPU acceleration seamlessly via ONNX Runtime.)*
 
@@ -46,7 +46,7 @@ It exposes a FastAPI backend integrated with PostgreSQL (or a mock fallback) to 
    ```cmd
    copy .env.example .env
    ```
-   *By default, `.env` enables `USE_MOCK_DB=true` so you can test immediately without providing real PostgreSQL credentials.*
+   *The example `.env` enables `USE_MOCK_DB=true` so you can test without PostgreSQL. If the variable is missing, the API uses the real database (fail-closed). Set `ANPR_API_KEY` to require an `X-API-Key` header on scans.*
 
 6. **Start the API Server:**
    ```cmd
@@ -91,3 +91,19 @@ Please execute this checklist locally to confirm your hardware setup perfectly r
 
 ## Note on Datasets
 The `datasets/` directory containing proprietary images is **excluded** from Git for security and bandwidth reasons. This repository strictly tracks the inference code, weights, configuration, and API deployment layer.
+
+
+---
+
+## Behaviour notes
+
+- **Plate repair:** OCR confusions are fixed by position (for example `I`→`1` or `O`→`0` in number slots, `8`→`B` in letter slots, and `0`→`D` only when it forms a real state code). Bharat-series plates (`22BH1234AA`) are recognised.
+- **Two-row plates** are read top-to-bottom, then left-to-right.
+- **Fail-closed:** if the database is unreachable, the status is `MANUAL_VERIFICATION`, not an automatic decision.
+- `GET /health` reports whether the mock DB and API-key auth are on.
+
+## Offline tests (no GPU, models or database needed)
+
+```cmd
+python -m unittest test_normalizer test_api_offline
+```
